@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Corazón de partículas – grande y definido</title>
+  <style>
+    :root {
+      --bg1: #0a0910;
+      --bg2: #1b0012;
+      --glow: #ff2b4a;
+    }
+    html, body {
+      height: 100%;
+      margin: 0;
+      background: radial-gradient(1200px 800px at 50% 40%, var(--bg2), var(--bg1) 60%);
+      overflow: hidden;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, 'Helvetica Neue', Arial, 'Noto Sans', 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol';
+      color: #e8e8e8;
+    }
+    canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: none; /* más inmersivo; si lo prefieres visible, borra esta línea */
+    }
+    #scene {
+      z-index: 2;
+    }
+    #galaxy {
+      z-index: 1;
+      opacity: 1;
+      mix-blend-mode: screen;
+    }
+    .hint {
+      position: fixed;
+      left: 50%;
+      bottom: 28px;
+      transform: translateX(-50%);
+      font-size: 14px;
+      letter-spacing: 0.02em;
+      color: #ffffffb0;
+      -webkit-user-select: none;
+      user-select: none;
+      pointer-events: none;
+      text-shadow: 0 0 8px #0008;
+    }
+    .vignette::after {
+      content: '';
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background: radial-gradient(70% 60% at 50% 40%, transparent 60%, #0008 100%);
+    }
+  </style>
+</head>
+<body class="vignette">
+  <canvas id="galaxy"></canvas>
+  <canvas id="scene"></canvas>
+  <div class="hint" aria-hidden="true"></div>
+  <!-- Botón de amor removido -->
+
+  <script>
+    // Configuración de la galaxia épica
+    const galaxyCanvas = document.getElementById('galaxy');
+    const galaxyCtx = galaxyCanvas.getContext('2d');
+    
+    // Colores y configuración de la galaxia
+    const GALAXY_COLORS = {
+      core: ['#ff3366', '#ff66b3', '#ff99cc'], // Centro rosa brillante
+      spiral: ['#4a0072', '#6600cc', '#9933ff'], // Espiral púrpura
+      dust: ['#00ccff', '#66e0ff', '#99eeff'], // Polvo estelar azul
+      stars: ['#ffffff', '#ffd700', '#ffed4a'] // Estrellas doradas
+    };
+    
+    class GalaxySystem {
+      constructor() {
+        this.particles = [];
+        this.arms = 4; // Brazos espirales
+        this.centerX = window.innerWidth / 2;
+        this.centerY = window.innerHeight / 2;
+        this.init();
+      }
+      
+      init() {
+        // Núcleo denso
+        for(let i = 0; i < 500; i++) {
+          this.particles.push(this.createParticle('core', 0.2));
+        }
+        
+        // Brazos espirales
+        for(let arm = 0; arm < this.arms; arm++) {
+          for(let i = 0; i < 400; i++) {
+            this.particles.push(this.createParticle('spiral', 0.8, arm));
+          }
+        }
+        
+        // Polvo estelar
+        for(let i = 0; i < 300; i++) {
+          this.particles.push(this.createParticle('dust', 1));
+        }
+        
+        // Estrellas brillantes
+        for(let i = 0; i < 200; i++) {
+          this.particles.push(this.createParticle('stars', 1.2));
+        }
+      }
+      
+      createParticle(type, radiusMultiplier, armIndex = 0) {
+        const colors = GALAXY_COLORS[type];
+        const color = colors[Math.floor(Math.random() * colors.length)];
+        const distance = Math.random() * 150 * radiusMultiplier;
+        const angle = (armIndex * (Math.PI * 2 / this.arms)) + (Math.random() * 0.5);
+        const size = type === 'stars' ? Math.random() * 2 + 1 : Math.random() * 3 + 0.5;
+        
+        return {
+          x: 0,
+          y: 0,
+          size,
+          color,
+          distance,
+          angle,
+          rotation: Math.random() * Math.PI * 2,
+          rotationSpeed: (0.001 + Math.random() * 0.002) * (Math.random() < 0.5 ? -1 : 1),
+          type,
+          opacity: type === 'stars' ? Math.random() * 0.5 + 0.5 : Math.random() * 0.8 + 0.2,
+          pulse: Math.random() * Math.PI * 2
+        };
+      }
+      
+      update() {
+        this.particles.forEach(p => {
+          p.rotation += p.rotationSpeed;
+          p.pulse += 0.02;
+          
+          const actualDistance = p.distance * (1 + Math.sin(p.pulse) * 0.05);
+          const actualAngle = p.angle + p.rotation;
+          
+          // Movimiento espiral logarítmico
+          const spiral = p.rotation * 0.3;
+          const x = Math.cos(actualAngle + spiral) * actualDistance;
+          const y = Math.sin(actualAngle + spiral) * actualDistance;
+          
+          p.x = this.centerX + x;
+          p.y = this.centerY + y + 100; // Desplazar hacia abajo del corazón
+        });
+      }
+      
+      draw() {
+        galaxyCtx.fillStyle = 'rgba(10, 9, 16, 0.1)';
+        galaxyCtx.fillRect(0, 0, galaxyCanvas.width, galaxyCanvas.height);
+        
+        // Dibujar resplandor central
+        const gradient = galaxyCtx.createRadialGradient(
+          this.centerX, this.centerY + 100, 0,
+          this.centerX, this.centerY + 100, 150
+        );
+        gradient.addColorStop(0, 'rgba(255, 51, 102, 0.2)');
+        gradient.addColorStop(1, 'rgba(255, 51, 102, 0)');
+        galaxyCtx.fillStyle = gradient;
+        galaxyCtx.fillRect(0, 0, galaxyCanvas.width, galaxyCanvas.height);
+        
+        this.particles.forEach(p => {
+          galaxyCtx.save();
+          
+          // Efecto de brillo
+          if (p.type === 'stars') {
+            galaxyCtx.shadowColor = p.color;
+            galaxyCtx.shadowBlur = 10;
+          }
+          
+          galaxyCtx.beginPath();
+          galaxyCtx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+          galaxyCtx.fillStyle = p.color;
+          galaxyCtx.globalAlpha = p.opacity * (1 + Math.sin(p.pulse) * 0.2);
+          galaxyCtx.fill();
+          
+          if (p.type === 'stars') {
+            // Destellos en las estrellas
+            galaxyCtx.beginPath();
+            const size = p.size * (2 + Math.sin(p.pulse));
+            galaxyCtx.moveTo(p.x - size, p.y);
+            galaxyCtx.lineTo(p.x + size, p.y);
+            galaxyCtx.moveTo(p.x, p.y - size);
+            galaxyCtx.lineTo(p.x, p.y + size);
+            galaxyCtx.strokeStyle = p.color;
+            galaxyCtx.globalAlpha = p.opacity * 0.5;
+            galaxyCtx.stroke();
+          }
+          
+          galaxyCtx.restore();
+        });
+      }
+    }
+
+    function resizeGalaxy() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      galaxyCanvas.width = Math.round(w * dpr);
+      galaxyCanvas.height = Math.round(h * dpr);
+      galaxyCanvas.style.width = w + 'px';
+      galaxyCanvas.style.height = h + 'px';
+      galaxyCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      galaxy.centerX = w / 2;
+      galaxy.centerY = h / 2;
+    }
+
+    const galaxy = new GalaxySystem();
+    window.addEventListener('resize', resizeGalaxy);
+    resizeGalaxy();
+
+    function animateGalaxy() {
+      galaxy.update();
+      galaxy.draw();
+      requestAnimationFrame(animateGalaxy);
+    }
+
+    requestAnimationFrame(animateGalaxy);
+  </script>
+  <script>
+    // Canvas y ajuste HiDPI
+    const canvas = document.getElementById('scene');
+    const ctx = canvas.getContext('2d', { alpha: false });
+
+    function resize() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+      canvas.style.width = w + 'px';
+      canvas.style.height = h + 'px';
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    // Parametrización clásica del corazón
+    // x = 16 sin^3(t), y = 13 cos(t) - 5 cos(2t) - 2 cos(3t) - cos(4t)
+    function heartPoint(t) {
+      const x = 16 * Math.pow(Math.sin(t), 3);
+      const y = 13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t);
+      return { x: x / 18, y: -y / 18 };
+    }
+
+    // Utilidades
+    const rnd = (a=1, b=0) => b + (a - b) * Math.random();
+    const TAU = Math.PI * 2;
+
+    // Partículas
+    const particles = [];
+    // Más densidad para mayor definición + límite superior prudente
+    const COUNT = Math.min(3200, Math.max(900, Math.floor((innerWidth * innerHeight) / 900)));
+    const EDGE_RATIO = 0.28; // porcentaje de partículas dedicadas al contorno
+    const CENTER_RATIO = 0.20; // porcentaje de partículas concentradas en el centro
+    const EDGE_COUNT = Math.floor(COUNT * EDGE_RATIO);
+    const CENTER_COUNT = Math.floor(COUNT * CENTER_RATIO);
+    const CORE_COUNT = COUNT - EDGE_COUNT - CENTER_COUNT;
+
+    function redHue(i) {
+      const base = 355; // rojo
+      const spread = 10;
+      const hue = (base + (i % 7) * (spread / 3) + rnd(-2, 2) + 360) % 360;
+      return `hsl(${hue} 85% 58%)`;
+    }
+
+    // Muestreo interior: puntos hacia el centro con sesgo estético
+    function sampleHeartInterior() {
+      const t = rnd(0, TAU);
+      const b = heartPoint(t);
+      // Más densidad hacia el contorno medio para dibujar volumen
+      const r = 0.35 + 0.65 * Math.pow(Math.random(), 0.85);
+      return { x: b.x * r, y: b.y * r };
+    }
+    // Muestreo de contorno: puntos cerca de la curva (silueta definida)
+    function sampleHeartEdge() {
+      const t = rnd(0, TAU);
+      const b = heartPoint(t);
+      const r = 0.92 + 0.08 * Math.pow(Math.random(), 0.6); // pegado al borde
+      // ligera perturbación normal para que no se vea una línea rígida
+      const n = heartNormal(t);
+      const jitter = rnd(-0.02, 0.02);
+      return { x: b.x * r + n.x * jitter, y: b.y * r + n.y * jitter };
+    }
+    // Muestreo centro: puntos muy cercanos al origen siguiendo la forma
+    function sampleHeartCenter() {
+      const t = rnd(0, TAU);
+      const b = heartPoint(t);
+      const r = 0.06 + 0.12 * Math.pow(Math.random(), 1.5);
+      const jitter = rnd(-0.015, 0.015);
+      return { x: b.x * r + jitter, y: b.y * r + jitter };
+    }
+    // Aproximación de la normal unitara a la curva paramétrica
+    function heartNormal(t) {
+      // derivada aproximada para vector tangente
+      const eps = 1e-3;
+      const p1 = heartPoint(t);
+      const p2 = heartPoint(t + eps);
+      const tx = p2.x - p1.x;
+      const ty = p2.y - p1.y;
+      // normal (−ty, tx)
+      let nx = -ty, ny = tx;
+      const len = Math.hypot(nx, ny) || 1;
+      nx /= len; ny /= len;
+      return { x: nx, y: ny };
+    }
+
+    // Crear centro, interior y contorno (dibujar contorno al final para nitidez)
+    // Centro: partículas pequeñas muy concentradas cerca del corazón central
+    for (let i = 0; i < CENTER_COUNT; i++) {
+      const p0 = sampleHeartCenter();
+      particles.push({
+        type: 'center',
+        homeX: p0.x,
+        homeY: p0.y,
+        x: innerWidth * 0.5 + p0.x * 240 + rnd(-6, 6),
+        y: rnd(-180, -80),
+        vx: 0,
+        vy: 0,
+        size: rnd(2.6, 1.6),
+        rot: rnd(0, TAU),
+        jitter: rnd(0, TAU),
+        color: redHue(i),
+      });
+    }
+    for (let i = 0; i < CORE_COUNT; i++) {
+      const p0 = sampleHeartInterior();
+      particles.push({
+        type: 'core',
+        homeX: p0.x,
+        homeY: p0.y,
+        x: innerWidth * 0.5 + p0.x * 240 + rnd(-12, 12),
+        y: rnd(-180, -80),
+        vx: 0,
+        vy: 0,
+        size: rnd(5.2, 2.8),
+        rot: rnd(0, TAU),
+        jitter: rnd(0, TAU),
+        color: redHue(i + CENTER_COUNT),
+      });
+    }
+    for (let i = 0; i < EDGE_COUNT; i++) {
+      const p0 = sampleHeartEdge();
+      particles.push({
+        type: 'edge',
+        homeX: p0.x,
+        homeY: p0.y,
+        x: innerWidth * 0.5 + p0.x * 240 + rnd(-8, 8),
+        y: rnd(-180, -80),
+        vx: 0,
+        vy: 0,
+        size: rnd(3.8, 2.2),
+        rot: rnd(0, TAU),
+        jitter: rnd(0, TAU),
+        color: redHue(i + CENTER_COUNT + CORE_COUNT),
+      });
+    }
+
+    // Asignar orden de revelado (arriba 0 → abajo 1)
+    (function assignRevealOrder(){
+      let minY = Infinity, maxY = -Infinity;
+      for (const p of particles) { if (p.homeY < minY) minY = p.homeY; if (p.homeY > maxY) maxY = p.homeY; }
+      const span = (maxY - minY) || 1;
+      for (const p of particles) { p.reveal = (p.homeY - minY) / span; }
+    })();
+
+    // Parámetros de animación
+    const bpm = 62 + rnd(10, -6);
+    const beatOmega = TAU * (bpm / 60);
+    const springK = 0.040; // retorno un poco más firme
+    const damping = 0.86;
+    const repelRadius = 160; // mayor por tamaño
+    const repelStrength = 1.7;
+    const floatAmp = 12;
+
+    const mouse = { x: 0, y: 0, active: false };
+    function setMouse(e, active=true) {
+      const r = canvas.getBoundingClientRect();
+      mouse.x = (e.clientX ?? (e.touches && e.touches[0] && e.touches[0].clientX) ?? r.width/2);
+      mouse.y = (e.clientY ?? (e.touches && e.touches[0] && e.touches[0].clientY) ?? r.height/2);
+      mouse.active = active;
+    }
+    window.addEventListener('mousemove', (e) => setMouse(e, true), { passive: true });
+    window.addEventListener('mouseleave', () => mouse.active = false);
+    window.addEventListener('touchstart', (e) => setMouse(e, true), { passive: true });
+    window.addEventListener('touchmove', (e) => setMouse(e, true), { passive: true });
+    window.addEventListener('touchend', () => mouse.active = false);
+
+    // Botón de amor y su funcionalidad han sido eliminados para ocultarlo.
+    let mode = 'heart';
+
+    // Dibujo de corazón-billboard
+    function drawHeart(x, y, sizePx, color, rotation=0, alpha=1) {
+      const s = sizePx;
+      ctx.save();
+      ctx.translate(x, y);
+      if (rotation) ctx.rotate(rotation);
+      ctx.scale(s, s);
+      ctx.beginPath();
+      ctx.moveTo(0, -0.35);
+      ctx.bezierCurveTo(0.28, -0.70, 0.95, -0.58, 0.95, -0.10);
+      ctx.bezierCurveTo(0.95, 0.20, 0.58, 0.44, 0.00, 0.90);
+      ctx.bezierCurveTo(-0.58, 0.44, -0.95, 0.20, -0.95, -0.10);
+      ctx.bezierCurveTo(-0.95, -0.58, -0.28, -0.70, 0, -0.35);
+      ctx.closePath();
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = color;
+      ctx.shadowColor = '#ff2b4a55';
+      ctx.shadowBlur = 6;
+      ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.globalAlpha = 1;
+      ctx.restore();
+    }
+
+    // Animación
+    let lastT = performance.now();
+    let appStart = performance.now();
+    const introDelay = 0.2; // s antes de comenzar el revelado
+    const revealDuration = 3.2; // s de revelado completo de arriba a abajo
+    function frame(now) {
+      const dt = Math.min(0.033, (now - lastT) / 1000) || 0.016;
+      lastT = now;
+
+      const w = canvas.clientWidth;
+      const h = canvas.clientHeight;
+      const cx = w / 2;
+      const cy = h / 2;
+
+      // Corazón más grande
+      const baseScale = Math.min(w, h) * 0.42;
+
+      // Latido y flotación
+      const t = now / 1000;
+      const beat = 1 + 0.09 * Math.sin(beatOmega * t);
+      const floatY = floatAmp * Math.sin(t * 0.9);
+
+      // Progreso de revelado desde arriba hacia abajo
+      const elapsed = (now - appStart) / 1000;
+      const reveal = Math.min(1, Math.max(0, (elapsed - introDelay) / revealDuration));
+      const topLine = Math.max(-30, h * 0.08);
+
+      // Fondo con persistencia para estela
+      ctx.fillStyle = 'rgba(10, 9, 16, 0.35)';
+      ctx.fillRect(0, 0, w, h);
+
+      const R2 = repelRadius * repelRadius;
+      for (let i = 0; i < particles.length; i++) {
+        const p = particles[i];
+
+        let targetX, targetY;
+        if (mode === 'message' && p.msgX !== undefined) {
+          targetX = p.msgX;
+          targetY = p.msgY;
+        } else {
+          if (reveal < p.reveal) {
+            targetX = cx + p.homeX * baseScale; // mantener columna correcta
+            targetY = topLine + (p.type === 'center' ? -6 : 0) + Math.sin(t * 2 + p.jitter) * 1.2;
+          } else {
+            targetX = cx + p.homeX * baseScale * beat;
+            targetY = cy + p.homeY * baseScale * beat + floatY;
+          }
+        }
+
+        // Spring a objetivo
+        p.vx += (targetX - p.x) * (springK * dt * 60);
+        p.vy += (targetY - p.y) * (springK * dt * 60);
+
+        // Repulsión
+        if (mouse.active) {
+          const dx = p.x - mouse.x;
+          const dy = p.y - mouse.y;
+          const d2 = dx*dx + dy*dy;
+          if (d2 < R2 && d2 > 1e-4) {
+            const d = Math.sqrt(d2);
+            const f = (repelStrength * (1 - d / repelRadius));
+            const nx = dx / d, ny = dy / d;
+            // Los de contorno se apartan un poco más para despejar la silueta
+            const boost = p.type === 'edge' ? 1.25 : 1.0;
+            p.vx += nx * f * 3.0 * boost;
+            p.vy += ny * f * 3.0 * boost;
+          }
+        }
+
+        // Micro-vibración
+        p.vx += 0.02 * Math.sin(t * 2.2 + p.jitter) * dt * 60;
+        p.vy += 0.02 * Math.cos(t * 2.0 + p.jitter) * dt * 60;
+
+        // Amortiguamiento
+        p.vx *= Math.pow(damping, dt * 60);
+        p.vy *= Math.pow(damping, dt * 60);
+
+        // Integración
+        p.x += p.vx;
+        p.y += p.vy;
+
+        const speed = Math.hypot(p.vx, p.vy);
+        const rot = (speed > 0.01) ? Math.atan2(p.vy, p.vx) * 0.25 : p.rot * 0.1;
+        const size = p.size * (1 + 0.12 * Math.sin(t * 2.5 + p.jitter));
+        const radial = Math.hypot(p.homeX, p.homeY);
+        const alpha = 0.78 + 0.22 * (1 - radial);
+
+        drawHeart(p.x, p.y, size, p.color, rot, alpha);
+      }
+
+      // Texto inferior centrado con contorno muy sutil: "Para ti Vivi"
+      ctx.save();
+      {
+        const fontSize = Math.max(18, Math.floor(Math.min(w, h) * 0.045));
+        ctx.font = '600 ' + fontSize + 'px Segoe UI, Roboto, Helvetica, Arial, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'bottom';
+        const message = 'Para ti Vivi';
+        const textY = h - Math.max(24, fontSize * 0.35);
+        ctx.lineWidth = Math.max(1, Math.floor(fontSize * 0.06));
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.18)';
+        ctx.shadowColor = 'rgba(255, 0, 160, 0.12)';
+        ctx.shadowBlur = Math.floor(fontSize * 0.25);
+        ctx.strokeText(message, w * 0.5, textY);
+        // Relleno tenue que se integra con el fondo
+        ctx.fillStyle = 'rgba(240, 220, 235, 0.22)';
+        const prevOp = ctx.globalCompositeOperation;
+        ctx.globalCompositeOperation = 'screen';
+        ctx.fillText(message, w * 0.5, textY);
+        ctx.globalCompositeOperation = prevOp;
+      }
+      ctx.restore();
+
+      requestAnimationFrame(frame);
+    }
+
+    // Borrado inicial
+    (function initClear() {
+      const w = canvas.clientWidth, h = canvas.clientHeight;
+      ctx.fillStyle = '#0a0910';
+      ctx.fillRect(0, 0, w, h);
+    })();
+
+    requestAnimationFrame(frame);
+  </script>
+</body>
+</html>
